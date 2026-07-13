@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gavel — the keeper's tax, live</title>
+<style>
+  :root {
+    --bg: #0d0e11; --ink: #e8e4da; --dim: #8a8578; --gold: #d9a441;
+    --red: #c95c4a; --green: #6fa66b; --line: #33353c; --panel: #121318;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); line-height: 1.5;
+    font-family: ui-serif, "Iowan Old Style", Georgia, serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  .kicker { font-family: ui-monospace, Menlo, monospace; font-size: .8rem;
+    letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.08;
+    font-weight: 600; margin: .6rem 0 1rem; text-wrap: balance; }
+  h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 600;
+    margin: .5rem 0 1rem; text-wrap: balance; }
+  .lede { font-size: 1.15rem; color: var(--dim); max-width: 42rem; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  section { margin-top: 4rem; }
+
+  /* ── Act I: the instrument ── */
+  .stage { display: grid; grid-template-columns: 1fr auto; gap: 2rem;
+    margin-top: 1.5rem; align-items: stretch; }
+  @media (max-width: 44rem) { .stage { grid-template-columns: 1fr; } }
+  .sheets { display: flex; flex-direction: column; gap: .8rem; }
+  .sheet { border: 1px solid var(--line); background: var(--panel);
+    border-radius: .5rem; padding: .8rem 1rem; }
+  .sheet .row { display: flex; justify-content: space-between;
+    align-items: baseline; gap: 1rem;
+    font-family: ui-monospace, Menlo, monospace; font-size: .95rem; }
+  .sheet .amt { font-size: 1.25rem; color: var(--ink);
+    font-variant-numeric: tabular-nums; }
+  .sheet input[type=range] { width: 100%; margin-top: .55rem;
+    accent-color: var(--dim); }
+  .sheet.you { border-color: var(--gold); position: relative; }
+  .sheet.you input[type=range] { accent-color: var(--gold); }
+  .sheet.you .row { color: var(--gold); }
+  .sheet.you::after { content: "PRIVATE — the machine never asks for this";
+    display: block; margin-top: .45rem; color: var(--dim);
+    font-family: ui-monospace, Menlo, monospace; font-size: .68rem;
+    letter-spacing: .14em; }
+  .gauge { display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-end; gap: .8rem; min-width: 11rem;
+    border: 1px solid var(--line); border-radius: .5rem;
+    background: var(--panel); padding: 1.2rem; }
+  .gauge .tube { width: 3.4rem; flex: 1; min-height: 12rem;
+    border: 1px solid var(--dim); border-radius: .35rem; position: relative;
+    overflow: hidden; }
+  .gauge .fill { position: absolute; bottom: 0; left: 0; right: 0;
+    background: var(--gold); transition: height .35s ease; }
+  @media (prefers-reduced-motion: reduce) { .gauge .fill { transition: none; } }
+  .gauge .num { font-family: ui-monospace, Menlo, monospace;
+    font-size: 1.9rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .gauge .lbl { font-family: ui-monospace, Menlo, monospace; font-size: .7rem;
+    letter-spacing: .22em; text-transform: uppercase; color: var(--dim);
+    text-align: center; }
+  .tally { margin-top: 1rem; font-size: 1.05rem; color: var(--dim); }
+  .tally b { color: var(--ink); }
+  .tally .zero { color: var(--gold); font-family: ui-monospace, Menlo, monospace; }
+  .acts { display: flex; gap: .8rem; margin-top: 1.2rem; flex-wrap: wrap; }
+  button { font: inherit; font-size: 1rem; padding: .65rem 1.1rem;
+    border-radius: .45rem; border: 1px solid var(--dim); background: none;
+    color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--gold); color: var(--gold); }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button.primary { border-color: var(--gold); color: var(--gold); }
+  .callout { margin-top: 1.1rem; border-left: 3px solid var(--gold);
+    padding: .55rem 1rem; color: var(--ink); font-size: 1.05rem;
+    min-height: 2.4rem; }
+  .callout.red { border-color: var(--red); }
+
+  /* ── Act II: the ledger ── */
+  .ledger { border: 1px solid var(--line); border-radius: .5rem;
+    background: var(--panel); margin-top: 1.5rem; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 34rem;
+    font-family: ui-monospace, Menlo, monospace; font-size: .92rem; }
+  caption { text-align: left; padding: .9rem 1.1rem .4rem;
+    font-family: ui-monospace, Menlo, monospace; font-size: .72rem;
+    letter-spacing: .22em; text-transform: uppercase; color: var(--dim); }
+  th, td { padding: .5rem 1.1rem; text-align: left; white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+  th { color: var(--dim); font-weight: 400; border-bottom: 1px solid var(--line); }
+  td.v { text-align: right; }
+  th.v { text-align: right; }
+  .verdict { font-size: 1rem; }
+  .ok { color: var(--green); }
+  .bad { color: var(--red); }
+  .foot { margin-top: 4rem; border-top: 1px solid var(--line);
+    padding-top: 1.4rem; color: var(--dim); font-size: .98rem; max-width: 44rem; }
+  .foot a { color: var(--gold); }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .9em;
+    color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">Gavel · from gafol — Old English for rent · now, the hammer that strikes a price</div>
+    <h1>Your land tax is set by<br>everyone except you.</h1>
+    <p class="lede">This page is the <b>keeper's right</b>, playable. You are
+    the keeper of one parcel. The neighbors put sealed numbers on sheets;
+    the machine computes your land tax from <b>their</b> sheets. Your own
+    number — what the land is really worth to you, the gold slider — is
+    connected to nothing. Try to move your tax with it. (Georgists know
+    this number as the ground rent; Detroit would know it as the land
+    value tax. Nobody assessed it — it was discovered.)</p>
+  </header>
+
+  <section aria-labelledby="act1">
+    <div class="kicker">Act I · the instrument</div>
+    <h2 id="act1">One lot, four rivals, one secret</h2>
+    <div class="stage">
+      <div class="sheets" id="sheets">
+        <div class="sheet you">
+          <div class="row"><span>YOU · what it's truly worth to you</span>
+            <span class="amt" id="youAmt">$52</span></div>
+          <input type="range" id="you" min="1" max="200" value="52"
+            aria-label="Your private value">
+        </div>
+      </div>
+      <div class="gauge">
+        <div class="num" id="rentNum">$0</div>
+        <div class="tube"><div class="fill" id="rentFill" style="height:0%"></div></div>
+        <div class="lbl">your land tax<br>the market's bar,<br>off their sheets</div>
+      </div>
+    </div>
+    <p class="tally">You have moved your own slider <b id="tries">0</b> times.
+      It has moved your tax <span class="zero" id="delta">$0</span>.</p>
+    <div class="acts">
+      <button class="primary" id="gold">You discover gold under your lot</button>
+      <button id="news">Word gets out</button>
+      <button id="reset">Start over</button>
+    </div>
+    <div class="callout" id="say" role="status">The bar is simply the best
+      rival offer — what the community gives up by leaving the lot with you.
+      Pay it and stay; nobody can outbid you out of your home.</div>
+  </section>
+
+  <section aria-labelledby="act2">
+    <div class="kicker">Act II · the register</div>
+    <h2 id="act2">Check the city's math yourself</h2>
+    <p class="lede">Gavel publishes every auction round as a plain file —
+    the sheets in, the awards out. Because the mechanism is pure arithmetic,
+    <b>anyone can re-run the round</b> and confirm every number. Below is a
+    real published round. Re-run it. Then tamper with the record and watch
+    the arithmetic refuse.</p>
+    <div class="ledger">
+      <table id="ledger">
+        <caption>Round 1 · three parcels · five sealed sheets · door ①</caption>
+        <thead>
+          <tr><th>parcel</th><th>goes to</th><th class="v">pays (pivot)</th>
+              <th class="v">keeper's bar</th><th class="verdict">re-run</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="acts">
+      <button class="primary" id="rerun">Re-run the round</button>
+      <button id="tamper">Tamper with the record</button>
+      <button id="restore">Restore the record</button>
+    </div>
+    <div class="callout" id="say2" role="status">Five sheets:
+      the Baker, the Café, the Mill, the Speculator, the Printer — one number
+      per parcel each. Everything in the table re-derives from them.</div>
+  </section>
+
+  <footer class="foot">
+    <p>The math on this page is the same <code>criticalPrice</code> /
+    <code>vcgForward</code> that runs in the Gavel repo — the tested
+    mechanism from the Rent Machine talks, with the reference smart
+    contracts, the transcript verifier, and one real Burin seal over one
+    real Detroit parcel. Take it and build.</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+// ── the same mechanism as gavel/transcripts/verify.mjs (odometer form) ──
+const NONE = -1;
+function bestAssignment(sheets, nItems, mask = (1 << nItems) - 1) {
+  const items = [];
+  for (let i = 0; i < nItems; i++) if (mask & (1 << i)) items.push(i);
+  const b = sheets.length;
+  let bestTotal = 0, bestChoice = Array(nItems).fill(NONE);
+  const combos = (b + 1) ** items.length;
+  for (let c = 0; c < combos; c++) {
+    let total = 0, used = 0, rem = c, ok = true;
+    for (let j = 0; j < items.length; j++) {
+      const d = rem % (b + 1); rem = Math.floor(rem / (b + 1));
+      if (d === b) continue;
+      if (used & (1 << d)) { ok = false; break; }
+      used |= 1 << d; total += sheets[d].values[items[j]];
+    }
+    if (!ok || total <= bestTotal) continue;
+    bestTotal = total; bestChoice = Array(nItems).fill(NONE); rem = c;
+    for (let j = 0; j < items.length; j++) {
+      const d = rem % (b + 1); rem = Math.floor(rem / (b + 1));
+      if (d !== b) bestChoice[items[j]] = d;
+    }
+  }
+  return { total: bestTotal, choice: bestChoice };
+}
+function vcgForward(sheets, nItems) {
+  const star = bestAssignment(sheets, nItems);
+  const price = Array(nItems).fill(0);
+  for (let item = 0; item < nItems; item++) {
+    const w = star.choice[item];
+    if (w === NONE) continue;
+    const withoutMe = bestAssignment(sheets.filter((_, i) => i !== w), nItems).total;
+    price[item] = Math.max(0, withoutMe - (star.total - sheets[w].values[item]));
+  }
+  return { winner: star.choice, price };
+}
+function criticalPrice(others, nItems, item) {
+  const all = (1 << nItems) - 1;
+  return Math.max(0, bestAssignment(others, nItems, all).total -
+    bestAssignment(others, nItems, all & ~(1 << item)).total);
+}
+
+// ── Act I ────────────────────────────────────────────────────────────────
+const RIVALS0 = [
+  { name: "THE BAKER", v: 41 }, { name: "THE CAFÉ", v: 38 },
+  { name: "THE MILL", v: 29 }, { name: "THE SPECULATOR", v: 25 },
+];
+let rivals = RIVALS0.map(r => ({ ...r }));
+const sheetsBox = document.getElementById("sheets");
+const youSheet = sheetsBox.firstElementChild;
+rivals.forEach((r, i) => {
+  const d = document.createElement("div");
+  d.className = "sheet";
+  d.innerHTML = '<div class="row"><span>' + r.name +
+    '</span><span class="amt" id="amt' + i + '">$' + r.v + "</span></div>" +
+    '<input type="range" min="1" max="200" value="' + r.v + '" id="r' + i +
+    '" aria-label="' + r.name + ' bid">';
+  sheetsBox.insertBefore(d, youSheet);
+});
+
+const say = document.getElementById("say");
+let tries = 0;
+function rent() {
+  return criticalPrice(rivals.map(r => ({ values: [r.v] })), 1, 0);
+}
+function paint(msg, red) {
+  const bar = rent();
+  document.getElementById("rentNum").textContent = "$" + bar;
+  document.getElementById("rentFill").style.height = Math.min(100, bar / 2) + "%";
+  document.getElementById("youAmt").textContent = "$" + document.getElementById("you").value;
+  rivals.forEach((r, i) => {
+    document.getElementById("amt" + i).textContent = "$" + r.v;
+    document.getElementById("r" + i).value = r.v;
+  });
+  document.getElementById("tries").textContent = tries;
+  if (msg) { say.textContent = msg; say.className = "callout" + (red ? " red" : ""); }
+}
+document.getElementById("you").addEventListener("input", () => {
+  tries++;
+  paint("Your number moved. Your tax didn't. It never will — the bar is computed from sheets that aren't yours. That's why telling the truth costs you nothing.");
+});
+rivals.forEach((r, i) => {
+  document.getElementById("r" + i).addEventListener("input", (e) => {
+    rivals[i].v = +e.target.value;
+    paint(rivals[i].name.toLowerCase() + " changed their offer — and THAT moves your tax. Rivals move the bar; you never do.");
+  });
+});
+document.getElementById("gold").addEventListener("click", () => {
+  const you = document.getElementById("you");
+  you.value = Math.min(200, +you.value * 2);
+  paint("You found gold — your land is worth double to you now. Your tax: unchanged. Your discovery is yours for exactly as long as it stays secret. (This is the answer to the economists' search critique.)");
+});
+document.getElementById("news").addEventListener("click", () => {
+  rivals.forEach(r => { r.v = Math.min(200, Math.round(r.v * 1.5)); });
+  paint("Word got out. The rivals' sheets rose — and only NOW does your tax rise. The tax follows the knowledge, never the discovery.", true);
+});
+document.getElementById("reset").addEventListener("click", () => {
+  rivals = RIVALS0.map(r => ({ ...r }));
+  document.getElementById("you").value = 52; tries = 0;
+  paint("Back to the start. The bar is the best rival offer — pay it and stay.");
+});
+paint();
+
+// ── Act II ───────────────────────────────────────────────────────────────
+// the real published round: gavel/transcripts/rounds/0001.json
+const ROUND = {
+  parcels: ["parcel-07", "parcel-19", "parcel-31"],
+  sheets: [
+    { bidder: "the-baker", values: [41, 12, 8] },
+    { bidder: "the-café", values: [38, 22, 11] },
+    { bidder: "the-mill", values: [29, 25, 16] },
+    { bidder: "the-speculator", values: [35, 24, 15] },
+    { bidder: "the-printer", values: [18, 20, 14] },
+  ],
+  clearing: { bar: [41, 24, 15], winner: [0, 3, 2], pivot: [38, 23, 14] },
+};
+let record = JSON.parse(JSON.stringify(ROUND));
+const tbody = document.querySelector("#ledger tbody");
+const say2 = document.getElementById("say2");
+function drawLedger(verdicts) {
+  tbody.innerHTML = "";
+  record.parcels.forEach((p, i) => {
+    const w = record.clearing.winner[i];
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + p + "</td><td>" +
+      (w === NONE ? "—" : record.sheets[w].bidder) + "</td>" +
+      '<td class="v">$' + record.clearing.pivot[i] + "</td>" +
+      '<td class="v">$' + record.clearing.bar[i] + "</td>" +
+      '<td class="verdict">' + (verdicts ? verdicts[i] : "") + "</td>";
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById("rerun").addEventListener("click", () => {
+  const k = record.parcels.length;
+  const bar = record.parcels.map((_, i) => criticalPrice(record.sheets, k, i));
+  const fwd = vcgForward(record.sheets, k);
+  let allOk = true;
+  const verdicts = record.parcels.map((_, i) => {
+    const ok = bar[i] === record.clearing.bar[i] &&
+      fwd.winner[i] === record.clearing.winner[i] &&
+      fwd.price[i] === record.clearing.pivot[i];
+    if (!ok) allOk = false;
+    return ok ? '<span class="ok">✓ re-derives</span>'
+              : '<span class="bad">✗ does not re-derive</span>';
+  });
+  drawLedger(verdicts);
+  say2.textContent = allOk
+    ? "Every bar, winner, and price re-derives from the five sheets. The record needs no one's word for it — including the steward's."
+    : "The record does not match the sheets. Someone edited history — and the arithmetic just caught them. No judge, no clerk, no server.";
+  say2.className = "callout" + (allOk ? "" : " red");
+});
+document.getElementById("tamper").addEventListener("click", () => {
+  record.clearing.pivot[1] = 9; // the speculator quietly shaves his bill
+  drawLedger();
+  say2.textContent = "The record now claims the Speculator owes $9 instead of $23. It looks perfectly official. Re-run the round.";
+  say2.className = "callout red";
+});
+document.getElementById("restore").addEventListener("click", () => {
+  record = JSON.parse(JSON.stringify(ROUND));
+  drawLedger();
+  say2.textContent = "The honest record is back. Re-run it and watch every row clear.";
+  say2.className = "callout";
+});
+drawLedger();
+</script>
+</body>
+</html>

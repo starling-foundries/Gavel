@@ -1,0 +1,109 @@
+{
+  "round": 1,
+  "note": "Example round. Sheets in, awards out — everything below the batch line re-derives from everything above it. Run: node verify.mjs rounds/0001.json",
+  "batch": {
+    "parcels": [
+      "parcel-07",
+      "parcel-19",
+      "parcel-31"
+    ],
+    "sheets": [
+      {
+        "bidder": "the-baker",
+        "values": [
+          41,
+          12,
+          8
+        ]
+      },
+      {
+        "bidder": "the-cafe",
+        "values": [
+          38,
+          22,
+          11
+        ]
+      },
+      {
+        "bidder": "the-mill",
+        "values": [
+          29,
+          25,
+          16
+        ]
+      },
+      {
+        "bidder": "the-speculator",
+        "values": [
+          35,
+          24,
+          15
+        ]
+      },
+      {
+        "bidder": "the-printer",
+        "values": [
+          18,
+          20,
+          14
+        ]
+      }
+    ]
+  },
+  "clearing": {
+    "bar": [
+      41,
+      24,
+      15
+    ],
+    "winner": [
+      0,
+      3,
+      2
+    ],
+    "pivot": [
+      38,
+      23,
+      14
+    ]
+  },
+  "slate": {
+    "items": [
+      "repair-the-footbridge",
+      "light-the-square"
+    ],
+    "asks": [
+      {
+        "provider": "north-crew",
+        "values": [
+          30,
+          44
+        ]
+      },
+      {
+        "provider": "south-crew",
+        "values": [
+          36,
+          40
+        ]
+      },
+      {
+        "provider": "east-crew",
+        "values": [
+          42,
+          47
+        ]
+      }
+    ],
+    "winner": [
+      0,
+      1
+    ],
+    "paid": [
+      42,
+      47
+    ],
+    "cheapest": 70,
+    "totalPaid": 89
+  }
+}
